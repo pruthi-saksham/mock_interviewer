@@ -1,0 +1,89 @@
+/* Enhanced Input Area Styles for Dynamic Behavior */
+
+/* Smooth animations for input container */
+.input-container {
+    transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Enhanced input wrapper with better visual feedback */
+.input-wrapper {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    padding-left: 0 !important; /* Force remove left padding */
+}
+
+.input-wrapper:focus-within {
+    box-shadow: 
+        0 0 0 3px rgba(37, 99, 235, 0.1),
+        0 4px 16px rgba(0, 0, 0, 0.15);
+    transform: translateY(-1px);
+}
+
+/* Enhanced message input with better typography */
+#messageInput {
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    transition: all 0.2s ease;
+    text-align: left !important; /* Force text alignment to left */
+    direction: ltr; /* Ensure left-to-right text direction */
+    padding: 0 !important; /* Remove all padding completely */
+    margin: 0 !important; /* Force remove margins */
+    text-indent: 0 !important; /* Ensure no text indentation */
+    box-sizing: border-box !important;
+}
+
+#messageInput:focus {
+    color: var(--text-primary);
+}
+
+/* Responsive behavior for different screen sizes */
+@media (max-width: 768px) {
+    .input-container {
+        max-width: 95% !important;
+        padding: 0 var(--spacing-sm);
+    }
+    
+    .input-wrapper {
+        transform: none !important; /* Disable scaling on mobile */
+    }
+}
+
+@media (max-width: 480px) {
+    .input-area {
+        padding: var(--spacing-md);
+    }
+    
+    .input-wrapper {
+        padding: var(--spacing-sm);
+    }
+}
+
+/* Enhanced visual states */
+.input-wrapper.typing {
+    border-color: var(--primary-color);
+    background: rgba(37, 99, 235, 0.02);
+}
+
+.input-wrapper.expanded {
+    box-shadow: 
+        0 0 0 3px rgba(37, 99, 235, 0.08),
+        0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* Smooth character count indicator */
+.char-count {
+    transition: all 0.2s ease;
+    opacity: 0.7;
+}
+
+.char-count.warning {
+    color: var(--warning-color, #f59e0b);
+    opacity: 1;
+}
+
+.char-count.error {
+    color: var(--error-color, #ef4444);
+    opacity: 1;
+    font-weight: 500;
+}

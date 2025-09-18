@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Mock Interviewer</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/static/mode-styles.css">
+    <link rel="stylesheet" href="/static/input-enhancements.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-table"></i>
+                    <span>Excel AI</span>
+                </div>
+                <button id="themeToggle" class="theme-toggle" title="Toggle Dark Mode">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+            <div class="sidebar-content">
+                <div class="session-info">
+                    <div class="session-indicator">
+                        <i class="fas fa-circle online"></i>
+                        <span>Session Active</span>
+                    </div>
+                </div>
+                
+                <!-- Mode Selection in Sidebar -->
+                <div class="sidebar-modes">
+                    <h3>Select Mode</h3>
+                    <div class="sidebar-mode-options">
+                        <button class="sidebar-mode-btn" id="sidebarLearningMode" data-mode="learning">
+                            <div class="sidebar-mode-icon">
+                                <i class="fas fa-graduation-cap"></i>
+                            </div>
+                            <div class="sidebar-mode-content">
+                                <h4>Learning Excel</h4>
+                                <p>Interactive lessons with AI guidance</p>
+                            </div>
+                        </button>
+                        
+                        <button class="sidebar-mode-btn" id="sidebarInterviewMode" data-mode="interview">
+                            <div class="sidebar-mode-icon">
+                                <i class="fas fa-user-tie"></i>
+                            </div>
+                            <div class="sidebar-mode-content">
+                                <h4>Mock Interview</h4>
+                                <p>Professional Excel assessment</p>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="sidebar-footer">
+                <button id="clearChat" class="clear-btn">
+                    <i class="fas fa-trash"></i>
+                    Clear Chat
+                </button>
+            </div>
+        </div>
+        
+        <div class="chat-container">
+            <div class="chat-header" id="mode-header">
+                <div class="header-content">
+                    <h1 id="mode-title">
+                        <i class="fas fa-robot"></i>
+                        Excel AI Assistant
+                    </h1>
+                    <div class="header-status">
+                        <div class="status-indicator">
+                            <i class="fas fa-circle pulse"></i>
+                            <span>AI Ready</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-message" id="welcomeMessage">
+                    <div class="welcome-content">
+                        <div class="welcome-icon">
+                            <i class="fas fa-sparkles"></i>
+                        </div>
+                        <h2>Welcome to Excel AI Assistant!</h2>
+                        <p>Choose your learning path to get started with Excel mastery</p>
+                        
+                        <div class="mode-selection">
+                            <div class="mode-card" id="learningMode">
+                                <div class="mode-icon">
+                                    <i class="fas fa-graduation-cap"></i>
+                                </div>
+                                <h3>Learning Excel</h3>
+                                <p>Interactive lessons with your AI Excel Professor. Learn step-by-step with guided practice and personalized feedback.</p>
+                                <div class="mode-features">
+                                    <span><i class="fas fa-book"></i> Guided Lessons</span>
+                                    <span><i class="fas fa-hands-helping"></i> Practice Challenges</span>
+                                    <span><i class="fas fa-lightbulb"></i> Socratic Teaching</span>
+                                </div>
+                                <button class="mode-btn" data-mode="learning">
+                                    Start Learning
+                                    <i class="fas fa-arrow-right"></i>
+                                </button>
+                            </div>
+                            
+                            <div class="mode-card" id="interviewMode">
+                                <div class="mode-icon">
+                                    <i class="fas fa-user-tie"></i>
+                                </div>
+                                <h3>Mock Interview</h3>
+                                <p>Professional Excel interview simulation with structured assessment and detailed scoring feedback.</p>
+                                <div class="mode-features">
+                                    <span><i class="fas fa-clipboard-check"></i> Structured Assessment</span>
+                                    <span><i class="fas fa-chart-bar"></i> Detailed Scoring</span>
+                                    <span><i class="fas fa-trophy"></i> Performance Report</span>
+                                </div>
+                                <button class="mode-btn" data-mode="interview">
+                                    Start Interview
+                                    <i class="fas fa-arrow-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mode-header" id="modeHeader" style="display: none;">
+                    <div class="mode-info">
+                        <div class="mode-badge">
+                            <i class="fas fa-graduation-cap" id="modeIcon"></i>
+                            <span id="modeTitle">Learning Mode</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="typing-indicator" id="typingIndicator" style="display: none;">
+                <div class="typing-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="typing-content">
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <span class="typing-text">AI is analyzing...</span>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="input-container">
+                    <div class="input-wrapper">
+                        <textarea 
+                            id="messageInput" 
+                            placeholder="Ask me about Excel formulas, pivot tables, VBA, or interview questions..." 
+                            rows="1"
+                            maxlength="1000">
+                        </textarea>
+                        <div class="input-actions">
+                            <button id="attachBtn" class="attach-btn" title="Attach file">
+                                <i class="fas fa-paperclip"></i>
+                            </button>
+                            <button id="sendBtn" class="send-btn" disabled>
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="input-footer">
+                        <div class="char-counter">
+                            <span id="charCount">0</span>/1000
+                        </div>
+                        <div class="input-hints">
+                            <span class="hint">Press Enter to send, Shift+Enter for new line</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+        <div class="loading-content">
+            <div class="loading-spinner">
+                <div class="spinner"></div>
+            </div>
+            <h3>Processing your request...</h3>
+            <p>Our AI is analyzing your question</p>
+        </div>
+    </div>
+
+    <div class="notification-container" id="notificationContainer"></div>
+
+    <div class="error-toast" id="errorToast" style="display: none;">
+        <div class="toast-content">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span class="toast-message"></span>
+            <button class="toast-close">&times;</button>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+    <script>
+        // Message interaction functions
+        function copyMessage(button) {
+            const messageContent = button.closest('.message-content').querySelector('.formatted-content');
+            const text = messageContent ? messageContent.textContent : '';
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showNotification('Message copied to clipboard!', 'success');
+                button.innerHTML = '<i class="fas fa-check"></i>';
+                setTimeout(() => {
+                    button.innerHTML = '<i class="fas fa-copy"></i>';
+                }, 2000);
+            }).catch(() => {
+                showNotification('Failed to copy message', 'error');
+            });
+        }
+        
+        function reactToMessage(button, reaction) {
+            const isActive = button.classList.contains('active');
+            
+            // Remove active state from all reaction buttons in this message
+            const messageActions = button.closest('.message-actions');
+            messageActions.querySelectorAll('.reaction-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            if (!isActive) {
+                button.classList.add('active');
+                const reactionText = reaction === 'like' ? 'liked' : 'disliked';
+                showNotification(`Message ${reactionText}!`, 'info');
+            }
+        }
+        
+        function showNotification(message, type = 'info') {
+            const container = document.getElementById('notificationContainer');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <div class="notification-content">
+                    <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            container.appendChild(notification);
+            
+            // Auto remove after 3 seconds
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+/* Mode-specific styling for better visual distinction */
+
+/* Back button styling */
+.back-btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 20px;
+}
+
+.back-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.back-btn i {
+    font-size: 0.8rem;
+}
+
+/* Mode-specific header colors */
+.chat-header h1 {
+    transition: color 0.3s ease;
+}
+
+/* Learning mode styling */
+.learning-mode .chat-header h1 {
+    color: #4CAF50 !important;
+}
+
+/* Interview mode styling */
+.interview-mode .chat-header h1 {
+    color: #2196F3 !important;
+}
+
+/* Quick Actions mode-specific styling */
+.learning-actions h3 {
+    color: #4CAF50;
+    border-bottom: 2px solid #4CAF50;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+}
+
+.interview-actions h3 {
+    color: #2196F3;
+    border-bottom: 2px solid #2196F3;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+}
+
+.learning-actions .action-btn {
+    border-left: 3px solid #4CAF50;
+}
+
+.interview-actions .action-btn {
+    border-left: 3px solid #2196F3;
+}
+
+.learning-actions .action-btn:hover {
+    background: linear-gradient(135deg, #4CAF50, #45a049);
+    color: white;
+}
+
+.interview-actions .action-btn:hover {
+    background: linear-gradient(135deg, #2196F3, #1976D2);
+    color: white;
+}
+
+/* Mode indicator badge */
+.mode-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-left: 12px;
+}
+
+.mode-badge.learning {
+    background: rgba(76, 175, 80, 0.1);
+    color: #4CAF50;
+    border: 1px solid rgba(76, 175, 80, 0.3);
+}
+
+.mode-badge.interview {
+    background: rgba(33, 150, 243, 0.1);
+    color: #2196F3;
+    border: 1px solid rgba(33, 150, 243, 0.3);
+}
+
+/* Message Structure Styling */
+.message-header {
+    color: #2c3e50;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 16px 0 8px 0;
+    padding-bottom: 4px;
+    border-bottom: 2px solid #e74c3c;
+    display: block;
+}
+
+.numbered-item {
+    display: flex;
+    margin: 8px 0;
+    padding: 8px 12px;
+    background: rgba(52, 152, 219, 0.05);
+    border-left: 3px solid #3498db;
+    border-radius: 4px;
+}
+
+.numbered-item .number {
+    font-weight: 600;
+    color: #3498db;
+    margin-right: 8px;
+    min-width: 24px;
+}
+
+.bullet-item {
+    display: flex;
+    margin: 6px 0;
+    padding: 6px 12px;
+    align-items: flex-start;
+}
+
+.bullet-item .bullet {
+    color: #e74c3c;
+    font-weight: bold;
+    margin-right: 8px;
+    margin-top: 2px;
+}
+
+.formula-block {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 12px;
+    margin: 12px 0;
+    font-family: 'Courier New', monospace;
+}
+
+.formula-block code {
+    background: none;
+    padding: 0;
+    font-size: 1rem;
+    color: #d63384;
+    font-weight: 600;
+}
+
+.table-row {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    padding: 8px 12px;
+    margin: 2px 0;
+    font-family: monospace;
+}
+
+/* Proper HTML Table Styling */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.data-table thead {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.data-table th {
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.data-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #e9ecef;
+    font-size: 0.95rem;
+}
+
+.data-table tbody tr:nth-child(even) {
+    background: #f8f9fa;
+}
+
+.data-table tbody tr:hover {
+    background: #e3f2fd;
+    transition: background-color 0.2s ease;
+}
+
+.data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.info-block {
+    padding: 12px 16px;
+    margin: 12px 0;
+    border-radius: 6px;
+    border-left: 4px solid;
+}
+
+.info-block.Example {
+    background: rgba(40, 167, 69, 0.1);
+    border-left-color: #28a745;
+}
+
+.info-block.Tip {
+    background: rgba(255, 193, 7, 0.1);
+    border-left-color: #ffc107;
+}
+
+.info-block.Note {
+    background: rgba(23, 162, 184, 0.1);
+    border-left-color: #17a2b8;
+}
+
+.info-block.Important {
+    background: rgba(220, 53, 69, 0.1);
+    border-left-color: #dc3545;
+}
+
+/* Better spacing for structured content */
+.message.bot .message-content {
+    line-height: 1.6;
+}
+
+.message.bot .message-content h4 + br {
+    display: none;
+}
+
+.message.bot .message-content div + br {
+    margin-bottom: 8px;
+}
