@@ -269,28 +269,137 @@ async def clear_conversation(session_id: str):
         logger.error(f"Error clearing conversation: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
 
+
+@app.delete("/sessions/{session_id}")
+async def delete_session(session_id: str):
+    """
+    Delete a session completely
+    
+    Args:
+        session_id: Session identifier
+        
+    Returns:
+        Success status
+    """
+    if worker is None:
+        raise HTTPException(status_code=503, detail="Chatbot worker not available")
+    
+    if session_id == "default":
+        raise HTTPException(status_code=400, detail="Cannot delete the default session")
+    
+    try:
+        # Use the session manager to delete the session
+        success = worker.session_manager.delete_session(session_id)
+        
+        if success:
+            return {
+                "message": f"Session {session_id} deleted successfully",
+                "session_id": session_id,
+                "timestamp": datetime.now().isoformat()
+            }
+        else:
+            raise HTTPException(status_code=404, detail="Session not found or failed to delete")
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting session: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
 @app.get("/sessions")
 async def list_sessions():
     """
-    List all active sessions
+    List all active sessions with their metadata
     
     Returns:
-        List of session information
+        List of session information including message counts and activity
     """
     if worker is None:
         raise HTTPException(status_code=503, detail="Chatbot worker not available")
     
     try:
-        # This would typically retrieve from a session store
-        # For now, return a placeholder response
-        return {
-            "sessions": [],
-            "total_sessions": 0,
-            "timestamp": datetime.now().isoformat()
-        }
+        sessions_data = worker.get_all_sessions()
+        return sessions_data
         
     except Exception as e:
         logger.error(f"Error listing sessions: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@app.post("/sessions/create")
+async def create_session(request: dict = None):
+    """
+    Create a new session with optional custom session ID and mode
+    
+    Args:
+        request: Optional dictionary containing session_id and mode
+        
+    Returns:
+        New session information
+    """
+    if worker is None:
+        raise HTTPException(status_code=503, detail="Chatbot worker not available")
+    
+    try:
+        session_id = None
+        mode = "general"
+        
+        if request:
+            session_id = request.get("session_id")
+            mode = request.get("mode", "general")
+        
+        result = worker.create_new_session(session_id, mode)
+        
+        if "error" in result:
+            raise HTTPException(status_code=400, detail=result["error"])
+            
+        return result
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error creating session: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@app.get("/sessions/{session_id}")
+async def get_session_info(session_id: str):
+    """
+    Get information about a specific session
+    
+    Args:
+        session_id: Session identifier
+        
+    Returns:
+        Session information and conversation history
+    """
+    if worker is None:
+        raise HTTPException(status_code=503, detail="Chatbot worker not available")
+    
+    try:
+        # Get session metadata
+        all_sessions = worker.get_all_sessions()
+        session_info = None
+        
+        for session in all_sessions["sessions"]:
+            if session["session_id"] == session_id:
+                session_info = session
+                break
+        
+        if not session_info:
+            raise HTTPException(status_code=404, detail=f"Session {session_id} not found")
+        
+        # Get conversation history
+        history = worker.get_conversation_history(session_id)
+        
+        return {
+            "session_info": session_info,
+            "conversation_history": history,
+            "timestamp": datetime.now().isoformat()
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error retrieving session info: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
 
 # Error handlers
@@ -305,7 +414,8 @@ async def not_found_handler(request, exc):
             "message": "The requested endpoint does not exist",
             "available_endpoints": [
                 "/", "/health", "/chat", "/chat/stream", 
-                "/history/{session_id}", "/clear/{session_id}", "/sessions"
+                "/history/{session_id}", "/clear/{session_id}", "/sessions", "/sessions/{session_id}",
+                "/sessions/create"
             ]
         }
     )

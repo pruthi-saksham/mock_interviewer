@@ -20,6 +20,9 @@ from groq import Groq
 # Interview system imports
 from interview_state import InterviewStateManager, InterviewStage
 
+# Stateful session management
+from stateful_session_manager import StatefulSessionManager
+
 # Load environment variables
 from dotenv import load_dotenv
 load_dotenv()
@@ -63,13 +66,16 @@ class GroqLlamaWorker:
         # Initialize conversation memory
         self.memory = MemorySaver()
         
+        # Initialize stateful session manager for proper session isolation
+        self.session_manager = StatefulSessionManager()
+        
         # Initialize interview system components
         self.interview_manager = InterviewStateManager()
         
         # Create the chat graph
         self.chat_graph = self._create_chat_graph()
         
-        logger.info("GroqLlamaWorker initialized successfully with interview capabilities")
+        logger.info("GroqLlamaWorker initialized successfully with stateful session management and interview capabilities")
     
     def _create_system_prompt(self, mode: str = "general") -> str:
         """
@@ -870,6 +876,36 @@ You can start a new interview anytime by typing "start interview".
         # Compile the graph
         return workflow.compile(checkpointer=self.memory)
     
+    def _initialize_session(self, session_id: str, mode: str) -> None:
+        """
+        Initialize session using the stateful session manager
+        
+        Args:
+            session_id: Session identifier
+            mode: Chat mode
+        """
+        # Use the stateful session manager to create/get session
+        if not self.session_manager.get_session(session_id):
+            self.session_manager.create_session(session_id, mode)
+    
+    def _store_conversation_message(self, session_id: str, user_input: str, ai_response: str, mode: str) -> None:
+        """
+        Store conversation messages using the stateful session manager
+        
+        Args:
+            session_id: Session identifier
+            user_input: User's input message
+            ai_response: AI's response
+            mode: Chat mode
+        """
+        # Add user message
+        user_message = HumanMessage(content=user_input)
+        self.session_manager.add_message_to_session(session_id, user_message)
+        
+        # Add AI response
+        ai_message = AIMessage(content=ai_response)
+        self.session_manager.add_message_to_session(session_id, ai_message)
+    
     def chat(self, user_input: str, session_id: str = "default", mode: str = "general") -> Dict[str, Any]:
         """
         Main chat function to process user input and generate response
@@ -883,6 +919,9 @@ You can start a new interview anytime by typing "start interview".
             Dictionary containing the AI response and metadata
         """
         try:
+            # Initialize session if it doesn't exist
+            self._initialize_session(session_id, mode)
+            
             # Get existing conversation history from memory
             config = {"configurable": {"thread_id": session_id}}
             
@@ -891,7 +930,8 @@ You can start a new interview anytime by typing "start interview".
                 existing_state = self.chat_graph.get_state(config)
                 existing_history = existing_state.values.get("conversation_history", []) if existing_state.values else []
             except:
-                existing_history = []
+                # Get conversation history from stateful session manager
+                existing_history = self.session_manager.get_session_messages(session_id)
             
             # Prepare initial state with existing history and mode
             initial_state = {
@@ -906,6 +946,9 @@ You can start a new interview anytime by typing "start interview".
             
             # Run the chat graph
             result = self.chat_graph.invoke(initial_state, config)
+            
+            # Store conversation in session
+            self._store_conversation_message(session_id, user_input, result["ai_response"], mode)
             
             return {
                 "response": result["ai_response"],
@@ -974,7 +1017,7 @@ You can start a new interview anytime by typing "start interview".
     
     def get_conversation_history(self, session_id: str = "default") -> List[Dict[str, Any]]:
         """
-        Get conversation history for a session
+        Get conversation history for a session using the stateful session manager
         
         Args:
             session_id: Session identifier
@@ -983,10 +1026,7 @@ You can start a new interview anytime by typing "start interview".
             List of conversation messages
         """
         try:
-            config = {"configurable": {"thread_id": session_id}}
-            # This would retrieve from the graph's memory
-            # For now, return empty list as placeholder
-            return []
+            return self.session_manager.get_session_messages(session_id)
             
         except Exception as e:
             logger.error(f"Error retrieving conversation history: {e}")
@@ -994,7 +1034,7 @@ You can start a new interview anytime by typing "start interview".
     
     def clear_conversation(self, session_id: str = "default") -> bool:
         """
-        Clear conversation history for a session
+        Clear conversation history for a session using the stateful session manager
         
         Args:
             session_id: Session identifier
@@ -1003,14 +1043,94 @@ You can start a new interview anytime by typing "start interview".
             Success status
         """
         try:
-            # Clear memory for the session
-            # Implementation depends on the memory backend
-            logger.info(f"Cleared conversation for session {session_id}")
-            return True
+            # Clear session conversation history using stateful session manager
+            success = self.session_manager.clear_session_messages(session_id)
+            
+            if success:
+                logger.info(f"Cleared conversation for session {session_id}")
+                return True
+            else:
+                logger.warning(f"Session {session_id} not found for clearing")
+                return False
             
         except Exception as e:
             logger.error(f"Error clearing conversation: {e}")
             return False
+    
+    def get_all_sessions(self) -> Dict[str, Any]:
+        """
+        Get all active sessions with their metadata using the stateful session manager
+        
+        Returns:
+            Dictionary containing session information
+        """
+        try:
+            # Get all sessions from the stateful session manager
+            sessions_data = self.session_manager.get_all_sessions()
+            
+            # Convert to the expected format
+            sessions = []
+            for session_id, session_info in sessions_data.items():
+                sessions.append({
+                    "session_id": session_id,
+                    "created_at": session_info["created_at"],
+                    "last_activity": session_info["last_activity"],
+                    "mode": session_info["mode"],
+                    "message_count": session_info["message_count"]
+                })
+            
+            return {
+                "sessions": sessions,
+                "total_sessions": len(sessions),
+                "timestamp": datetime.now().isoformat()
+            }
+            
+        except Exception as e:
+            logger.error(f"Error retrieving sessions: {e}")
+            return {
+                "sessions": [],
+                "total_sessions": 0,
+                "timestamp": datetime.now().isoformat()
+            }
+    
+    def create_new_session(self, session_id: str = None, mode: str = "general") -> Dict[str, Any]:
+        """
+        Create a new session using the stateful session manager
+        
+        Args:
+            session_id: Optional custom session ID, if None generates one
+            mode: Initial mode for the session
+            
+        Returns:
+            Dictionary containing new session information
+        """
+        try:
+            # Create session using the stateful session manager
+            created_session_id = self.session_manager.create_session(session_id, mode)
+            
+            # Get session info
+            session = self.session_manager.get_session(created_session_id)
+            
+            if session:
+                return {
+                    "session_id": created_session_id,
+                    "mode": session.mode,
+                    "created_at": session.created_at.isoformat(),
+                    "message": f"New session {created_session_id} created successfully",
+                    "timestamp": datetime.now().isoformat()
+                }
+            else:
+                return {
+                    "error": f"Failed to create session {created_session_id}",
+                    "timestamp": datetime.now().isoformat()
+                }
+            
+        except Exception as e:
+            logger.error(f"Error creating new session: {e}")
+            return {
+                "error": f"Failed to create session: {str(e)}",
+                "timestamp": datetime.now().isoformat()
+            }
 
 # Global worker instance
 _worker_instance = None

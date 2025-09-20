@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/static/styles.css">
     <link rel="stylesheet" href="/static/mode-styles.css">
     <link rel="stylesheet" href="/static/input-enhancements.css">
+    <link rel="stylesheet" href="/static/session-styles.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -23,6 +24,26 @@
                 </button>
             </div>
             <div class="sidebar-content">
+                <!-- Session Management Section -->
+                <div class="session-management">
+                    <h3>Sessions</h3>
+                    <div class="session-controls">
+                        <button id="newSessionBtn" class="new-session-btn">
+                            <i class="fas fa-plus"></i>
+                            New Session
+                        </button>
+                        <div class="current-session">
+                            <div class="session-display">
+                                <i class="fas fa-comments"></i>
+                                <span id="currentSessionName">default</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="session-list" id="sessionList">
+                        <!-- Sessions will be populated dynamically -->
+                    </div>
+                </div>
+                
                 <div class="session-info">
                     <div class="session-indicator">
                         <i class="fas fa-circle online"></i>
@@ -202,6 +223,32 @@
         </div>
     </div>
 
+    <!-- Session Creation Modal -->
+    <div class="session-modal" id="sessionModal">
+        <div class="session-modal-content">
+            <h3>Create New Session</h3>
+            <form class="session-form" id="sessionForm">
+                <div class="form-group">
+                    <label for="sessionName">Session Name (Optional)</label>
+                    <input type="text" id="sessionName" placeholder="e.g., session_1, vlookup_practice">
+                </div>
+                <div class="form-group">
+                    <label for="sessionMode">Mode</label>
+                    <select id="sessionMode">
+                        <option value="general">General Chat</option>
+                        <option value="learning">Learning Excel</option>
+                        <option value="interview">Mock Interview</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="cancel-btn" id="cancelSessionBtn">Cancel</button>
+                    <button type="submit" class="create-btn">Create Session</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/session-manager.js"></script>
     <script src="/static/script.js"></script>
     <script>
         // Message interaction functions

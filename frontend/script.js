@@ -6,7 +6,7 @@
 class ChatBot {
     constructor() {
         // Initialize properties
-        this.sessionId = 'html_frontend_session';
+        this.sessionId = 'default_session';
         this.apiUrl = '/chat';
         this.healthUrl = '/health';
         this.maxRetries = 3;
@@ -33,6 +33,94 @@ class ChatBot {
         this.setupAutoResize();
         
         console.log('ChatBot initialized successfully');
+    }
+
+    /**
+     * Set the current session ID and update UI with proper state isolation
+     * @param {string} sessionId - The new session ID
+     */
+    setSessionId(sessionId) {
+        const previousSessionId = this.sessionId;
+        this.sessionId = sessionId;
+        
+        console.log(`ChatBot session updated from "${previousSessionId}" to "${sessionId}"`);
+        
+        // Clear any pending message queue for the previous session
+        this.messageQueue = [];
+        
+        // Reset typing state
+        this.isTyping = false;
+        this.hideTyping();
+        
+        // Update UI elements that might show session info
+        this.updateSessionUI();
+    }
+
+    /**
+     * Update UI elements related to session state
+     */
+    updateSessionUI() {
+        // Update any session-specific UI elements here
+        // For example, update mode indicators, session name displays, etc.
+        
+        // Reset input field
+        if (this.elements.messageInput) {
+            this.elements.messageInput.value = '';
+            this.updateCharCount();
+            this.updateSendButton();
+        }
+        
+        // Clear any error states
+        this.clearErrors();
+    }
+
+    /**
+     * Clear the current chat messages
+     */
+    clearChatMessages() {
+        if (this.elements.chatMessages) {
+            this.elements.chatMessages.innerHTML = '';
+            this.showWelcomeMessage();
+        }
+    }
+
+    /**
+     * Load conversation history for the current session
+     * @param {Array} messages - Array of message objects
+     */
+    loadConversationHistory(messages) {
+        this.clearChatMessages();
+        
+        if (messages && messages.length > 0) {
+            messages.forEach(msg => {
+                this.addMessage(msg.content, msg.role === 'user' ? 'user' : 'bot', false);
+            });
+        } else {
+            this.showWelcomeMessage();
+        }
+        
+        // Scroll to bottom
+        this.scrollToBottom();
+    }
+
+    /**
+     * Show welcome message
+     */
+    showWelcomeMessage() {
+        const welcomeDiv = document.createElement('div');
+        welcomeDiv.className = 'message bot-message welcome-message';
+        welcomeDiv.innerHTML = `
+            <div class="message-content">
+                <p>👋 Welcome to Excel Mock Interviewer!</p>
+                <p>I'm here to help you practice Excel skills and prepare for interviews. Choose a mode to get started:</p>
+                <ul>
+                    <li><strong>Learning Mode:</strong> Ask questions and learn Excel concepts</li>
+                    <li><strong>Mock Interview:</strong> Practice with interview-style questions</li>
+                </ul>
+                <p>What would you like to work on today?</p>
+            </div>
+        `;
+        this.elements.chatMessages.appendChild(welcomeDiv);
     }
 
     /**
@@ -295,8 +383,11 @@ class ChatBot {
 
     /**
      * Add message to chat display
+     * @param {string} content - Message content
+     * @param {string} type - Message type ('user' or 'bot')
+     * @param {boolean} animate - Whether to animate the message (default: true)
      */
-    addMessage(content, type) {
+    addMessage(content, type, animate = true) {
         const messageDiv = document.createElement('div');
         messageDiv.className = `message ${type}`;
         
@@ -338,20 +429,23 @@ class ChatBot {
             }, 300);
         }
         
-        // Add message with animation
-        messageDiv.style.opacity = '0';
-        messageDiv.style.transform = 'translateY(20px)';
         this.elements.chatMessages.appendChild(messageDiv);
         
-        // Trigger animation
-        requestAnimationFrame(() => {
-            messageDiv.style.transition = 'all 0.3s ease';
-            messageDiv.style.opacity = '1';
-            messageDiv.style.transform = 'translateY(0)';
-        });
-        
-        // Scroll to bottom smoothly
-        this.scrollToBottom();
+        if (animate) {
+            // Add message with animation
+            messageDiv.style.opacity = '0';
+            messageDiv.style.transform = 'translateY(20px)';
+            
+            // Trigger animation
+            requestAnimationFrame(() => {
+                messageDiv.style.transition = 'all 0.3s ease';
+                messageDiv.style.opacity = '1';
+                messageDiv.style.transform = 'translateY(0)';
+            });
+            
+            // Scroll to bottom smoothly
+            this.scrollToBottom();
+        }
     }
 
     /**
@@ -410,9 +504,9 @@ class ChatBot {
     }
 
     /**
-     * Format markdown tables into proper HTML tables
-     * @param {string} content - The content containing markdown tables
-     * @returns {string} - Content with formatted HTML tables
+     * Format tables in content - handles both pipe-separated and space-separated tables
+     * @param {string} content - Content to format
+     * @returns {string} - Formatted content with HTML tables
      */
     formatTables(content) {
         // Split content into lines for processing
@@ -423,7 +517,7 @@ class ChatBot {
         while (i < lines.length) {
             const line = lines[i].trim();
             
-            // Check if this line looks like a table header (contains |)
+            // Check for pipe-separated tables
             if (line.includes('|') && line.split('|').length > 2) {
                 const tableLines = [];
                 let j = i;
@@ -440,9 +534,21 @@ class ChatBot {
                 
                 if (tableLines.length > 0) {
                     // Convert to HTML table
-                    const htmlTable = this.convertToHTMLTable(tableLines);
+                    const htmlTable = this.convertToHTMLTable(tableLines, 'pipe');
                     result.push(htmlTable);
                     i = j;
+                } else {
+                    result.push(lines[i]);
+                    i++;
+                }
+            }
+            // Check for space-separated tabular data
+            else if (this.isTabularData(lines, i)) {
+                const tableData = this.extractTabularData(lines, i);
+                if (tableData.lines.length > 0) {
+                    const htmlTable = this.convertToHTMLTable(tableData.lines, 'space');
+                    result.push(htmlTable);
+                    i = tableData.endIndex;
                 } else {
                     result.push(lines[i]);
                     i++;
@@ -457,38 +563,195 @@ class ChatBot {
     }
 
     /**
-     * Convert markdown table lines to HTML table
+     * Check if the current position contains tabular data (space-separated columns)
+     * @param {Array} lines - All lines
+     * @param {number} startIndex - Starting index to check
+     * @returns {boolean} - True if tabular data is detected
+     */
+    isTabularData(lines, startIndex) {
+        // Look for patterns like headers followed by data rows
+        if (startIndex >= lines.length) return false;
+        
+        const line = lines[startIndex].trim();
+        if (!line) return false;
+        
+        // Check if we have a potential header row followed by data
+        const words = line.split(/\s+/).filter(word => word.length > 0);
+        if (words.length < 2) return false;
+        
+        // Look ahead to see if we have numeric data in columns
+        let dataRowCount = 0;
+        for (let i = startIndex + 1; i < Math.min(startIndex + 10, lines.length); i++) {
+            const nextLine = lines[i].trim();
+            if (!nextLine) break;
+            
+            const nextWords = nextLine.split(/\s+/).filter(word => word.length > 0);
+            if (nextWords.length >= 2) {
+                // Check if at least some words are numbers
+                const numericCount = nextWords.filter(word => !isNaN(word) && word !== '').length;
+                if (numericCount > 0) {
+                    dataRowCount++;
+                }
+            } else {
+                break;
+            }
+        }
+        
+        return dataRowCount >= 2; // Need at least 2 data rows to consider it a table
+    }
+
+    /**
+     * Extract tabular data from space-separated format with improved parsing
+     * @param {Array} lines - All lines
+     * @param {number} startIndex - Starting index
+     * @returns {Object} - Object with lines array and endIndex
+     */
+    extractTabularData(lines, startIndex) {
+        const tableLines = [];
+        let i = startIndex;
+        
+        // Collect all consecutive non-empty lines that could be part of the table
+        while (i < lines.length) {
+            const line = lines[i].trim();
+            if (!line) {
+                // Stop at empty line, but include it in the end index
+                break;
+            }
+            tableLines.push(line);
+            i++;
+        }
+        
+        return {
+            lines: tableLines,
+            endIndex: i
+        };
+    }
+
+    /**
+     * Convert table lines to HTML table - supports both pipe and space separated formats
      * @param {Array} tableLines - Array of table lines
+     * @param {string} format - 'pipe' or 'space' format
      * @returns {string} - HTML table string
      */
-    convertToHTMLTable(tableLines) {
+    convertToHTMLTable(tableLines, format = 'pipe') {
         if (tableLines.length === 0) return '';
         
         let html = '<table class="data-table">';
+        let headers = [];
+        let rows = [];
         
-        // Process first line as header
-        const headerCells = tableLines[0].split('|').map(cell => cell.trim()).filter(cell => cell !== '');
-        if (headerCells.length > 0) {
+        if (format === 'pipe') {
+            // Process pipe-separated format
+            headers = tableLines[0].split('|').map(cell => cell.trim()).filter(cell => cell !== '');
+            
+            for (let i = 1; i < tableLines.length; i++) {
+                const rowCells = tableLines[i].split('|').map(cell => cell.trim()).filter(cell => cell !== '');
+                if (rowCells.length > 0) {
+                    rows.push(rowCells);
+                }
+            }
+        } else {
+            // Process space-separated format with intelligent parsing
+            const allWords = tableLines.map(line => line.split(/\s+/).filter(word => word.length > 0));
+            
+            if (allWords.length === 0) return '';
+            
+            // Analyze the structure to identify headers and data
+            let monthHeaders = [];
+            let dataRows = [];
+            
+            // Look for month names in the first few lines
+            const monthPattern = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i;
+            let monthLineIndex = -1;
+            
+            for (let i = 0; i < Math.min(3, allWords.length); i++) {
+                const line = tableLines[i];
+                if (monthPattern.test(line)) {
+                    monthLineIndex = i;
+                    monthHeaders = allWords[i];
+                    break;
+                }
+            }
+            
+            // If we found month headers, use them
+            if (monthLineIndex >= 0) {
+                headers = ['Category', ...monthHeaders];
+                
+                // Process remaining lines as data rows
+                for (let i = monthLineIndex + 1; i < allWords.length; i++) {
+                    const words = allWords[i];
+                    if (words.length > 0) {
+                        dataRows.push(words);
+                    }
+                }
+            } else {
+                // Fallback: assume first line with text is category labels, rest are data
+                let categoryIndex = -1;
+                let numericStartIndex = -1;
+                
+                // Find where numeric data starts
+                for (let i = 0; i < allWords.length; i++) {
+                    const words = allWords[i];
+                    const hasNumbers = words.some(word => !isNaN(word) && word !== '');
+                    const hasText = words.some(word => isNaN(word) && word !== '');
+                    
+                    if (hasText && !hasNumbers && categoryIndex === -1) {
+                        categoryIndex = i;
+                    } else if (hasNumbers && numericStartIndex === -1) {
+                        numericStartIndex = i;
+                        break;
+                    }
+                }
+                
+                // Build headers and data based on structure
+                if (numericStartIndex > 0) {
+                    // Determine number of columns from first numeric row
+                    const firstDataRow = allWords[numericStartIndex];
+                    const numCols = firstDataRow.length;
+                    
+                    // Create headers
+                    headers = ['Category'];
+                    for (let i = 1; i < numCols + 1; i++) {
+                        headers.push(`Column ${i}`);
+                    }
+                    
+                    // Process all lines as potential data rows
+                    for (let i = 0; i < allWords.length; i++) {
+                        const words = allWords[i];
+                        if (words.length > 0) {
+                            dataRows.push(words);
+                        }
+                    }
+                } else {
+                    // Simple fallback
+                    headers = ['Category', 'Value1', 'Value2', 'Value3'];
+                    dataRows = allWords.filter(words => words.length > 0);
+                }
+            }
+            
+            rows = dataRows;
+        }
+        
+        // Build HTML table
+        if (headers.length > 0) {
             html += '<thead><tr>';
-            headerCells.forEach(cell => {
-                html += `<th>${cell}</th>`;
+            headers.forEach(header => {
+                html += `<th>${header}</th>`;
             });
             html += '</tr></thead>';
         }
         
-        // Process remaining lines as data rows
-        if (tableLines.length > 1) {
+        if (rows.length > 0) {
             html += '<tbody>';
-            for (let i = 1; i < tableLines.length; i++) {
-                const rowCells = tableLines[i].split('|').map(cell => cell.trim()).filter(cell => cell !== '');
-                if (rowCells.length > 0) {
-                    html += '<tr>';
-                    rowCells.forEach(cell => {
-                        html += `<td>${cell}</td>`;
-                    });
-                    html += '</tr>';
+            rows.forEach(row => {
+                html += '<tr>';
+                // Ensure we have enough cells to match headers
+                for (let i = 0; i < Math.max(headers.length, row.length); i++) {
+                    const cellValue = row[i] || '';
+                    html += `<td>${cellValue}</td>`;
                 }
-            }
+                html += '</tr>';
+            });
             html += '</tbody>';
         }
         
@@ -695,6 +958,13 @@ class ChatBot {
         setTimeout(() => {
             this.elements.errorToast.style.display = 'none';
         }, 300);
+    }
+
+    /**
+     * Clear any error states and hide error messages
+     */
+    clearErrors() {
+        this.hideError();
     }
 
     /**
@@ -1065,3 +1335,48 @@ if ('performance' in window) {
         }, 0);
     });
 }
+
+// Global functions for SessionManager integration
+window.clearChatMessages = function() {
+    if (window.chatBot) {
+        window.chatBot.clearChatMessages();
+    }
+};
+
+window.updateCurrentSession = function(sessionId) {
+    if (window.chatBot) {
+        window.chatBot.setSessionId(sessionId);
+        console.log('Updated current session to:', sessionId);
+    }
+};
+
+window.displayConversationHistory = function(messages) {
+    if (window.chatBot) {
+        window.chatBot.loadConversationHistory(messages);
+        console.log('Loaded conversation history with', messages.length, 'messages');
+    }
+};
+
+// Integration with SessionManager
+window.addEventListener('DOMContentLoaded', () => {
+    // Wait for both ChatBot and SessionManager to be initialized
+    setTimeout(() => {
+        if (window.chatBot && window.sessionManager) {
+            // Connect session switching to chat bot
+            window.sessionManager.onSessionSwitch = (sessionId, conversationHistory) => {
+                console.log('Switching to session:', sessionId);
+                window.chatBot.setSessionId(sessionId);
+                window.chatBot.loadConversationHistory(conversationHistory);
+            };
+            
+            // Connect session creation to chat bot
+            window.sessionManager.onSessionCreate = (sessionId) => {
+                console.log('Created new session:', sessionId);
+                window.chatBot.setSessionId(sessionId);
+                window.chatBot.clearChatMessages();
+            };
+            
+            console.log('ChatBot and SessionManager integration complete');
+        }
+    }, 100);
+});
